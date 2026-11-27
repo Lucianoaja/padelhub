@@ -4,6 +4,7 @@ import com.padelhub.TestData;
 import com.padelhub.dto.AccountResponse;
 import com.padelhub.dto.PaymentRequest;
 import com.padelhub.exception.InvalidPaymentException;
+import com.padelhub.exception.UnauthorizedActionException;
 import com.padelhub.model.AppUser;
 import com.padelhub.model.CourtBooking;
 import com.padelhub.model.Invoice;
@@ -144,4 +145,15 @@ class InvoiceServiceTest {
     }
 
     // ---------- who can see whose invoices ----------
+
+    @Test
+    void getAccount_memberAskingForAnotherMembersInvoices_throwsUnauthorized() {
+        when(memberService.getMyProfile(member1.getUser())).thenReturn(member1);
+
+        UnauthorizedActionException error = assertThrows(UnauthorizedActionException.class,
+                () -> invoiceService.getAccount(2L, member1.getUser()));
+
+        assertThat(error.getMessage()).isEqualTo("Members can only see their own invoices");
+        verifyNoInteractions(invoiceRepository);
+    }
 }

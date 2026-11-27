@@ -67,6 +67,20 @@ class NotificationServiceTest {
     // ---------- the reminder job ----------
 
     @Test
+    void sendReminders_remindsEveryPlayerThroughEverySender() {
+        Reservation booking = bookingTomorrowEvening();
+        givenUpcoming(booking);
+
+        int reminded = notificationService.sendReminders(now);
+
+        assertThat(reminded).isEqualTo(2);
+        verify(inAppSender).send(eq(member1.getUser()), any(), eq(booking));
+        verify(inAppSender).send(eq(member2.getUser()), any(), eq(booking));
+        verify(emailSender).send(eq(member1.getUser()), any(), eq(booking));
+        verify(emailSender).send(eq(member2.getUser()), any(), eq(booking));
+    }
+
+    @Test
     void sendReminders_neverRemindsAPlayerTwice() {
         Reservation booking = bookingTomorrowEvening();
         givenUpcoming(booking);

@@ -2,15 +2,19 @@ package com.padelhub.service;
 
 import com.padelhub.TestData;
 import com.padelhub.dto.LessonRequest;
+import com.padelhub.dto.SlotRequest;
 import com.padelhub.exception.CoachUnavailableException;
 import com.padelhub.exception.LessonFullException;
+import com.padelhub.exception.UnauthorizedActionException;
 import com.padelhub.model.AppUser;
 import com.padelhub.model.Coach;
 import com.padelhub.model.Court;
 import com.padelhub.model.GroupClinic;
+import com.padelhub.model.Lesson;
 import com.padelhub.model.LessonType;
 import com.padelhub.model.Member;
 import com.padelhub.model.PlayerShare;
+import com.padelhub.model.PrivateLesson;
 import com.padelhub.model.Role;
 import com.padelhub.repository.ReservationRepository;
 import org.junit.jupiter.api.Test;
@@ -20,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -94,6 +99,23 @@ class LessonServiceTest {
     // ---------- creating lessons ----------
 
     @Test
+    void createLesson_privateLessonWithFreeCoach_savesItAndChargesTheStudent() {
+        givenCoachCourtAndPlayers(member1);
+        when(reservationRepository.save(any(Lesson.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Lesson lesson = lessonService.createLesson(request(LessonType.PRIVATE_LESSON, 1L), receptionist);
+
+        // A private lesson costs the coach's 30.00 an hour x 1.5 = 45.00, all paid by the only student
+        assertThat(lesson).isInstanceOf(PrivateLesson.class);
+        assertThat(lesson.getCoach()).isSameAs(coach1);
+        assertThat(lesson.getTotalPrice()).isEqualByComparingTo("45.00");
+        assertThat(lesson.getPlayers()).extracting(PlayerShare::getShareAmount)
+                .containsExactly(new BigDecimal("45.00"));
+        verify(availabilityService).checkCoachIsFree(coach1, tomorrowMorning, null);
+        verify(invoiceService).chargePlayers(lesson);
+    }
+
+    @Test
     void createLesson_coachAlreadyTeaching_throwsCoachUnavailableAndSavesNothing() {
         givenCoachCourtAndPlayers(member1);
         doThrow(new CoachUnavailableException("Coach Test coach1 already has a private lesson"))
@@ -107,6 +129,21 @@ class LessonServiceTest {
     }
 
     // ---------- joining a group clinic ----------
+
+    @Test
+    void joinClinic_freePlace_addsTheMemberAndChargesTheirPlace() {
+        GroupClinic clinic = clinicWith(member2);
+        when(reservationRepository.findById(4L)).thenReturn(Optional.of(clinic));
+        when(memberService.findActivePlayer(1L)).thenReturn(member1);
+        when(reservationRepository.save(clinic)).thenReturn(clinic);
+
+        GroupClinic saved = lessonService.joinClinic(4L, 1L, member1.getUser());
+
+        // Every clinic place costs 30.00 x 0.80 = 24.00, so two players make 48.00
+        assertThat(saved.getPlayers()).hasSize(2);
+        assertThat(saved.getTotalPrice()).isEqualByComparingTo("48.00");
+        verify(invoiceService).chargePlayer(clinic, member1, new BigDecimal("24.00"));
+    }
 
     @Test
     void joinClinic_fullClinic_throwsLessonFull() {
@@ -123,6 +160,21 @@ class LessonServiceTest {
     }
 
     // ---------- moving a lesson ----------
+
+    @Test
+    void rescheduleLesson_anotherCoachsLesson_throwsUnauthorizedAndMovesNothing() {
+        PrivateLesson coach1Lesson = new PrivateLesson(court, tomorrowMorning, receptionist, coach1);
+        when(reservationRepository.findById(6L)).thenReturn(Optional.of(coach1Lesson));
+        AppUser coach2 = TestData.user("coach2", Role.COACH);
+        SlotRequest laterSlot = new SlotRequest(1L, TestData.slot(1, 11, 0));
+
+        UnauthorizedActionException error = assertThrows(UnauthorizedActionException.class,
+                () -> lessonService.rescheduleLesson(6L, laterSlot, coach2));
+
+        assertThat(error.getMessage()).isEqualTo("Coaches can only manage their own lessons");
+        assertThat(coach1Lesson.getStartTime()).isEqualTo(tomorrowMorning);
+        verify(reservationRepository, never()).save(any());
+    }
 
     // ---------- open clinics ----------
 }

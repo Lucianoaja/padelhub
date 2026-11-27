@@ -2,6 +2,7 @@ package com.padelhub.service;
 
 import com.padelhub.TestData;
 import com.padelhub.dto.BookingRequest;
+import com.padelhub.exception.BookingWindowException;
 import com.padelhub.exception.CourtUnavailableException;
 import com.padelhub.exception.QuotaExceededException;
 import com.padelhub.model.AppUser;
@@ -131,6 +132,20 @@ class BookingServiceTest {
     }
 
     // ---------- plan rules: booking window and monthly quota ----------
+
+    @Test
+    void bookCourt_furtherAheadThanThePlanAllows_throwsBookingWindow() {
+        givenCourtAndPlayers(court, member1);
+        when(memberService.getMyProfile(member1.getUser())).thenReturn(member1);
+        LocalDateTime inEightDays = TestData.slot(8, 9, 30);
+
+        BookingWindowException error = assertThrows(BookingWindowException.class,
+                () -> bookingService.bookCourt(request(inEightDays, 1L), member1.getUser()));
+
+        assertThat(error.getMessage()).contains("lets you book up to 7 days ahead");
+        verify(availabilityService, never()).lockFreeSlot(any(), any(), any(), any());
+        verify(reservationRepository, never()).save(any());
+    }
 
     @Test
     void bookCourt_monthlyQuotaUsedUp_throwsQuotaExceeded() {
