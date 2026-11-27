@@ -160,10 +160,10 @@ who committed what.
 
 | Member | GitHub | Area |
 |---|---|---|
-| Tomás Trujillo | — | Project setup, users and roles, members and membership plans, custom exceptions and the `GlobalExceptionHandler` |
+| Tomás Trujillo | [TomasTrujillo369](https://github.com/TomasTrujillo369) | Project setup, users and roles, members and membership plans, custom exceptions and the `GlobalExceptionHandler` |
 | Luciano Aja | [Lucianoaja](https://github.com/Lucianoaja) | Courts, court bookings, availability timetable, conflict detection and slot locking (holds) |
 | Alejandro | [Alepatzan](https://github.com/Alepatzan) | Pricing rules, invoices and payments, split payments, cancellation policy, audit log |
-| Santiago Duran | — | Coaches, lessons and group clinics, coach payouts and commission rules, reminders and notifications, demo data |
+| Santiago Duran | [SantiagoDuran25](https://github.com/SantiagoDuran25) | Coaches, lessons and group clinics, coach payouts and commission rules, reminders and notifications, demo data |
 
 ## 9. Good to know
 
