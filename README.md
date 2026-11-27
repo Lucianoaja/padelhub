@@ -52,11 +52,11 @@ Stop the app with `Ctrl + C`. The database lives in memory, so **every start beg
 ./mvnw clean test             # Windows: .\mvnw.cmd clean test
 ```
 
-- **60 unit tests** with JUnit 5 + Mockito, mostly on the service layer: slot locking, booking conflicts, prices
+- **66 unit tests** with JUnit 5 + Mockito, mostly on the service layer: slot locking, booking conflicts, prices
   and split payments, invoices and balances, cancellation fees, coach payouts, users and roles, courts, plans,
   members and input validation.
 - **25 integration tests** (bonus) that call the real endpoints with MockMvc and the demo data.
-- **JaCoCo** checks that the `service` package has at least **70% line coverage** (it is at about 87%).
+- **JaCoCo** checks that the `service` package has at least **70% line coverage** (it is at about 88%).
   If coverage drops below 70% the build fails. Report: `target/site/jacoco/index.html`.
 
 ## 4. How to call the API
