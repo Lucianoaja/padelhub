@@ -7,6 +7,8 @@ and the manager looks after prices, coach payouts and the audit log.
 It is a REST API made with **Java 21 + Spring Boot 3**, an in-memory **H2** database and **Swagger UI**
 to try every endpoint from the browser.
 
+**Repository:** <https://github.com/Lucianoaja/padelhub>
+
 ---
 
 ## 1. What you need
@@ -44,24 +46,24 @@ Then open **Swagger UI: <http://localhost:8080/swagger-ui.html>**
 
 Stop the app with `Ctrl + C`. The database lives in memory, so **every start begins again with fresh demo data**.
 
-> If `./mvnw` says *permission denied* on macOS/Linux, run `chmod +x mvnw` once.
-
 ## 3. Run the tests
 
 ```bash
 ./mvnw clean test             # Windows: .\mvnw.cmd clean test
 ```
 
-- **32 unit tests** with JUnit 5 + Mockito, mostly on the service layer: slot locking, booking conflicts, prices
-  and split payments, invoices and balances, cancellation fees, coach payouts, roles and input validation.
+- **60 unit tests** with JUnit 5 + Mockito, mostly on the service layer: slot locking, booking conflicts, prices
+  and split payments, invoices and balances, cancellation fees, coach payouts, users and roles, courts, plans,
+  members and input validation.
 - **25 integration tests** (bonus) that call the real endpoints with MockMvc and the demo data.
-- **JaCoCo** checks that the `service` package has at least **70% line coverage** (it is at about 76%).
+- **JaCoCo** checks that the `service` package has at least **70% line coverage** (it is at about 87%).
   If coverage drops below 70% the build fails. Report: `target/site/jacoco/index.html`.
 
 ## 4. How to call the API
 
-There is no login screen (Spring Security is the optional phase 11). Instead, every request says **who is acting**
-with the header `X-Username`. Each service then checks that user's role.
+There is no login screen or password check (Spring Security is the optional phase 11). Instead, every request
+says **who is acting** with the header `X-Username`: this is how each role "logs in". Each service then checks
+that user's role, so a member who sends `X-Username: member1` can only do what a member is allowed to do.
 
 ```bash
 curl -H "X-Username: member1" http://localhost:8080/api/me/invoices
@@ -105,7 +107,7 @@ Dates are relative to the day you start the app.
 | 5 | `POST /api/reservations/{id}/cancel`: more than 24 h ahead, so it is free and the payment comes back as a refund | `member1` |
 | 6 | `POST /api/lessons/4/players` with `{"memberId": 2}` to join the demo clinic | `member2` |
 | 7 | `PATCH /api/reservations/6/attendance` with `{"status": "COMPLETED"}` | `coach2` |
-| 8 | `POST /api/payouts` with `coachId 1`, the last 30 days, `PERCENTAGE`, `rate 60` → 27.00 | `manager` |
+| 8 | `POST /api/payouts` with `{"coachId": 1, "periodStart": "<30 days ago>", "periodEnd": "<today>", "ruleType": "PERCENTAGE", "rate": 60}` → 27.00 (`ruleType` can also be `HOURLY_FEE`, where `rate` is the fee per hour) | `manager` |
 | 9 | `POST /api/notifications/reminders` runs the reminder job now and says how many players it reminded; they see it at `GET /api/me/notifications` (e.g. `member1` once tomorrow's 18:30 booking is less than 24 h away) | `reception` |
 | 10 | `GET /api/audit-log` to see who changed what | `manager` |
 
@@ -151,7 +153,19 @@ com.padelhub
 └── config        Demo data (DataLoader), the reminder scheduler, Swagger setup
 ```
 
-## 8. Good to know
+## 8. Team and contributions
+
+Each member built one area end to end (model, repositories, services, controllers and tests); the Git history shows
+who committed what.
+
+| Member | GitHub | Area |
+|---|---|---|
+| Tomás Trujillo | — | Project setup, users and roles, members and membership plans, custom exceptions and the `GlobalExceptionHandler` |
+| Luciano Aja | [Lucianoaja](https://github.com/Lucianoaja) | Courts, court bookings, availability timetable, conflict detection and slot locking (holds) |
+| Alejandro | [Alepatzan](https://github.com/Alepatzan) | Pricing rules, invoices and payments, split payments, cancellation policy, audit log |
+| Santiago Duran | — | Coaches, lessons and group clinics, coach payouts and commission rules, reminders and notifications, demo data |
+
+## 9. Good to know
 
 - The acting user comes from the `X-Username` header, not from a real login (that is the optional phase 11).
 - All data is in memory and is reset on every restart.
