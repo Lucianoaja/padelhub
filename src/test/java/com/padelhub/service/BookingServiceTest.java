@@ -2,6 +2,7 @@ package com.padelhub.service;
 
 import com.padelhub.TestData;
 import com.padelhub.dto.BookingRequest;
+import com.padelhub.dto.PriceQuoteResponse;
 import com.padelhub.exception.BookingWindowException;
 import com.padelhub.exception.CourtUnavailableException;
 import com.padelhub.exception.QuotaExceededException;
@@ -113,6 +114,21 @@ class BookingServiceTest {
     }
 
     // ---------- booking: price ----------
+
+    @Test
+    void quotePrice_eveningSlot_showsEveryStepAndMatchesWhatBookingCharges() {
+        when(courtService.getCourt(1L)).thenReturn(court);
+        when(memberService.getMyProfile(member1.getUser())).thenReturn(member1);
+
+        PriceQuoteResponse quote = bookingService.quotePrice(1L, tomorrowEvening, member1.getUser());
+
+        // 24.00 court price -> 30.00 with the +25% peak rule -> 28.50 after the Standard plan's 5%
+        assertThat(quote.courtPrice()).isEqualByComparingTo("24.00");
+        assertThat(quote.timePrice()).isEqualByComparingTo("30.00");
+        assertThat(quote.planName()).isEqualTo("Standard");
+        assertThat(quote.totalPrice()).isEqualByComparingTo("28.50");
+        verify(reservationRepository, never()).save(any());
+    }
 
     // ---------- booking: roles and players ----------
 

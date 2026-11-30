@@ -1,6 +1,7 @@
 package com.padelhub.controller;
 
 import com.padelhub.dto.BookingRequest;
+import com.padelhub.dto.PriceQuoteResponse;
 import com.padelhub.dto.ReservationResponse;
 import com.padelhub.dto.SlotHoldResponse;
 import com.padelhub.dto.SlotRequest;
@@ -10,15 +11,20 @@ import com.padelhub.service.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDateTime;
 
 /**
  * Court bookings. Optional first step: hold the slot for 5 minutes. Then book it.
@@ -44,6 +50,16 @@ public class BookingController {
                                  @Valid @RequestBody SlotRequest request) {
         AppUser currentUser = userService.getActiveUser(username);
         return SlotHoldResponse.from(bookingService.holdSlot(request, currentUser));
+    }
+
+    @GetMapping("/quote")
+    @Operation(summary = "What a slot would cost me, e.g. ?courtId=1&startTime=2026-12-01T18:30:00, with the steps: "
+            + "court price, peak or off-peak, my plan discount (MEMBER). Nothing is booked")
+    public PriceQuoteResponse quote(@RequestHeader("X-Username") String username, @RequestParam Long courtId,
+                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+                                    LocalDateTime startTime) {
+        AppUser currentUser = userService.getActiveUser(username);
+        return bookingService.quotePrice(courtId, startTime, currentUser);
     }
 
     @PostMapping

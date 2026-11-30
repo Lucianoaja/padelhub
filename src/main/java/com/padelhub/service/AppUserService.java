@@ -3,6 +3,7 @@ package com.padelhub.service;
 import com.padelhub.dto.CreateUserRequest;
 import com.padelhub.exception.DuplicateValueException;
 import com.padelhub.exception.InvalidRoleException;
+import com.padelhub.exception.LoginFailedException;
 import com.padelhub.exception.UnauthorizedActionException;
 import com.padelhub.exception.UnknownUserException;
 import com.padelhub.exception.UserNotFoundException;
@@ -35,6 +36,19 @@ public class AppUserService {
                 .orElseThrow(() -> new UnknownUserException(username));
         if (!user.isActive()) {
             throw new UnknownUserException(username);
+        }
+        return user;
+    }
+
+    /**
+     * The sign-in screen of the web UI. A wrong password, an unknown username and a deactivated account
+     * all get the same 401, so the answer does not tell anyone which usernames exist.
+     * After signing in, the UI sends the username in the X-Username header (real tokens are the Security phase).
+     */
+    public AppUser login(String username, String password) {
+        AppUser user = userRepository.findByUsername(username).orElseThrow(LoginFailedException::new);
+        if (!user.isActive() || !user.getPassword().equals(password)) {
+            throw new LoginFailedException();
         }
         return user;
     }

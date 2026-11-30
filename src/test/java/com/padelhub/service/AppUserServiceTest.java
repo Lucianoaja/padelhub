@@ -4,6 +4,7 @@ import com.padelhub.TestData;
 import com.padelhub.dto.CreateUserRequest;
 import com.padelhub.exception.DuplicateValueException;
 import com.padelhub.exception.InvalidRoleException;
+import com.padelhub.exception.LoginFailedException;
 import com.padelhub.exception.UnauthorizedActionException;
 import com.padelhub.exception.UnknownUserException;
 import com.padelhub.model.AppUser;
@@ -44,6 +45,33 @@ class AppUserServiceTest {
         when(userRepository.findByUsername("oldreception")).thenReturn(Optional.of(blocked));
 
         assertThrows(UnknownUserException.class, () -> userService.getActiveUser("oldreception"));
+    }
+
+    // ---------- sign-in for the web UI ----------
+
+    @Test
+    void login_rightPassword_returnsTheUserWithTheirRole() {
+        AppUser manager = TestData.user("manager", Role.MANAGER);
+        when(userRepository.findByUsername("manager")).thenReturn(Optional.of(manager));
+
+        AppUser signedIn = userService.login("manager", "secret123");
+
+        assertThat(signedIn).isSameAs(manager);
+        assertThat(signedIn.getRole()).isEqualTo(Role.MANAGER);
+    }
+
+    @Test
+    void login_wrongPasswordOrUnknownUser_throwsTheSameLoginFailed() {
+        when(userRepository.findByUsername("manager")).thenReturn(Optional.of(TestData.user("manager", Role.MANAGER)));
+        when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
+
+        LoginFailedException wrongPassword = assertThrows(LoginFailedException.class,
+                () -> userService.login("manager", "wrong-password"));
+        LoginFailedException unknownUser = assertThrows(LoginFailedException.class,
+                () -> userService.login("nobody", "secret123"));
+
+        // Same message for both, so the sign-in screen never reveals which usernames exist
+        assertThat(wrongPassword.getMessage()).isEqualTo(unknownUser.getMessage()).isEqualTo("Wrong username or password");
     }
 
     // ---------- staff logins ----------

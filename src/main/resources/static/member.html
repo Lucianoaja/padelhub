@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PadelHub · My club</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/padelhub.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#home" style="text-decoration:none"><span class="brand-mark" id="logo"></span> PadelHub</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#home" data-icon="home"><span>Home</span></a>
+      <a href="#book" data-icon="calendar"><span>Book a court</span></a>
+      <a href="#games" data-icon="ball"><span>My games</span></a>
+      <a href="#clinics" data-icon="users"><span>Clinics</span></a>
+      <a href="#wallet" data-icon="wallet"><span>Wallet</span></a>
+    </nav>
+    <div class="topbar-actions">
+      <div style="position:relative">
+        <button class="icon-btn" id="bell" type="button" aria-label="Notifications"></button>
+        <div id="notif-panel" class="popover hidden"></div>
+      </div>
+      <div class="user-chip" id="user-chip"></div>
+      <button class="icon-btn" id="sign-out" type="button" aria-label="Sign out" title="Sign out"></button>
+    </div>
+  </div>
+</header>
+<main class="page">
+  <div id="view" class="view"></div>
+</main>
+<script type="module" src="js/member.js"></script>
+</body>
+</html>

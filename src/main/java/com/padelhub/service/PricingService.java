@@ -35,9 +35,14 @@ public class PricingService {
      * for that time of day (peak hours cost 25% more), then the discount of the plan of the member who books.
      */
     public BigDecimal calculateCourtPrice(Court court, LocalDateTime start, MembershipPlan plan) {
-        BigDecimal price = findRule(start).apply(court.calculateBasePrice());
+        BigDecimal price = calculateTimePrice(court, start);
         BigDecimal discount = price.multiply(plan.getDiscountPercent()).divide(HUNDRED, 2, RoundingMode.HALF_UP);
         return price.subtract(discount);
+    }
+
+    /** The first two steps only: the court's base price after the rule for that time of day, before discounts. */
+    public BigDecimal calculateTimePrice(Court court, LocalDateTime start) {
+        return findRule(start).apply(court.calculateBasePrice());
     }
 
     /** Sets the reservation's total price and adds each player with their share of it, in the order given. */

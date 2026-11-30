@@ -180,6 +180,67 @@ public class DataLoader implements CommandLineRunner {
         createGroupClinic(courts.get(3), members, coaches.get(1), receptionist);
         createCompletedLesson(courts.get(0), members.get(1), coaches.get(0), receptionist);
         createLessonAwaitingAttendance(courts.get(3), members.get(2), coaches.get(1), receptionist);
+        createBusyWeek(members, courts, receptionist);
+    }
+
+    /**
+     * One court booking of the busy week: the day (relative to today), the start time, the court (0-3 = Indoor 1-4,
+     * 4 = Outdoor 1) and the players (1 = member2 ... 5 = member6). The first player is the organiser.
+     */
+    private record DemoBooking(int day, String time, int court, int... players) {
+    }
+
+    // A full club for the web UI's dashboard and schedule. These bookings stay away from member1, from tomorrow,
+    // from Indoor 2 today and from members 5 and 6 today, so the demo stories above (and the tests) are unchanged.
+    private static final List<DemoBooking> BUSY_WEEK = List.of(
+            new DemoBooking(-6, "18:30", 0, 1, 2, 3, 4), new DemoBooking(-6, "20:00", 1, 5, 1),
+            new DemoBooking(-5, "11:00", 1, 3, 4), new DemoBooking(-5, "18:30", 2, 1, 5, 2, 3),
+            new DemoBooking(-4, "17:00", 0, 4, 2), new DemoBooking(-4, "20:00", 4, 5, 3, 1),
+            new DemoBooking(-3, "09:30", 3, 2, 4), new DemoBooking(-3, "18:30", 0, 1, 2, 3, 4),
+            new DemoBooking(-3, "21:30", 1, 5, 1),
+            new DemoBooking(-2, "12:30", 4, 3, 5), new DemoBooking(-2, "18:30", 1, 4, 1, 2),
+            new DemoBooking(-2, "20:00", 2, 5, 4, 3, 2),
+            new DemoBooking(-1, "11:00", 0, 1, 5), new DemoBooking(-1, "18:30", 2, 2, 3, 4),
+            new DemoBooking(-1, "20:00", 0, 5, 1, 2, 3),
+            new DemoBooking(0, "09:30", 0, 1, 2), new DemoBooking(0, "11:00", 2, 3, 1, 2),
+            new DemoBooking(0, "14:00", 4, 2, 3), new DemoBooking(0, "17:00", 0, 1, 2, 3),
+            new DemoBooking(0, "18:30", 2, 2, 3), new DemoBooking(0, "20:00", 3, 1, 3, 2),
+            new DemoBooking(2, "18:30", 2, 1, 2, 3, 4), new DemoBooking(2, "20:00", 3, 5, 4),
+            new DemoBooking(3, "09:30", 0, 3, 4), new DemoBooking(3, "18:30", 1, 1, 5, 2),
+            new DemoBooking(3, "20:00", 4, 4, 5),
+            new DemoBooking(4, "17:00", 2, 5, 1), new DemoBooking(4, "18:30", 0, 2, 3, 4, 5),
+            new DemoBooking(5, "11:00", 1, 1, 4), new DemoBooking(5, "20:00", 2, 5, 2, 3),
+            new DemoBooking(6, "18:30", 0, 4, 1, 5, 2),
+            new DemoBooking(7, "12:30", 3, 3, 5), new DemoBooking(7, "18:30", 1, 1, 2));
+
+    /**
+     * Court bookings made at the reception desk and priced by the real PricingService. Finished ones are
+     * COMPLETED and paid by everybody; the others are CONFIRMED and only the organiser has paid so far.
+     */
+    private void createBusyWeek(List<Member> members, List<Court> courts, AppUser receptionist) {
+        PaymentMethod[] methods = PaymentMethod.values();
+        for (DemoBooking demo : BUSY_WEEK) {
+            LocalDateTime start = LocalDate.now().plusDays(demo.day()).atTime(LocalTime.parse(demo.time()));
+            List<Member> players = new ArrayList<>();
+            for (int index : demo.players()) {
+                players.add(members.get(index));
+            }
+            Court court = courts.get(demo.court());
+            CourtBooking booking = new CourtBooking(court, start, receptionist);
+            pricingService.sharePrice(booking, pricingService.calculateCourtPrice(court, start, players.get(0).getPlan()),
+                    players);
+            List<Invoice> charges = saveAndCharge(booking);
+
+            boolean finished = !booking.getEndTime().isAfter(LocalDateTime.now());
+            int payers = finished ? charges.size() : 1;
+            for (int i = 0; i < payers; i++) {
+                pay(charges.get(i), charges.get(i).getAmount(), methods[i % methods.length], receptionist);
+            }
+            if (finished) {
+                booking.setStatus(ReservationStatus.COMPLETED);
+                reservationRepository.save(booking);
+            }
+        }
     }
 
     /**

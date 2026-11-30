@@ -1,6 +1,7 @@
 package com.padelhub.service;
 
 import com.padelhub.dto.BookingRequest;
+import com.padelhub.dto.PriceQuoteResponse;
 import com.padelhub.dto.SlotRequest;
 import com.padelhub.exception.BookingWindowException;
 import com.padelhub.exception.InvalidBookingException;
@@ -89,6 +90,21 @@ public class BookingService {
         invoiceService.chargePlayers(saved);
         availabilityService.releaseSlot(hold);
         return saved;
+    }
+
+    /**
+     * What a slot would cost the acting member, so the web UI can show the price before they book.
+     * It uses the same PricingService as bookCourt, so the quote and the real price can never disagree.
+     */
+    public PriceQuoteResponse quotePrice(Long courtId, LocalDateTime start, AppUser currentUser) {
+        RoleCheck.requireRole(currentUser, "get a price quote (it uses the member's own plan)", Role.MEMBER);
+        Court court = courtService.getCourt(courtId);
+        availabilityService.checkSlot(start);
+        MembershipPlan plan = memberService.getMyProfile(currentUser).getPlan();
+
+        return new PriceQuoteResponse(court.getId(), court.getName(), start, court.calculateBasePrice(),
+                pricingService.calculateTimePrice(court, start), plan.getName(), plan.getDiscountPercent(),
+                pricingService.calculateCourtPrice(court, start, plan));
     }
 
     /** The RECEPTIONIST moves a confirmed booking to another court and/or time. The agreed price does not change. */

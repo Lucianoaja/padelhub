@@ -124,7 +124,22 @@ public class MemberService {
 
     /** A member who is going to play. A deactivated member cannot be added to anything new. */
     public Member findActivePlayer(Long memberId) {
-        Member member = findMember(memberId);
+        return requireActive(findMember(memberId));
+    }
+
+    /**
+     * A member adds a friend to a booking with the code on the friend's member card, e.g. "MEM-0002".
+     * Members can't list other members, so this is how they find a friend's id. Lower case and spaces are fine.
+     */
+    public Member findPlayerByCode(String memberCode, AppUser currentUser) {
+        RoleCheck.requireRole(currentUser, "look up players", Role.MEMBER, Role.RECEPTIONIST);
+        String code = memberCode.trim().toUpperCase();
+        Member member = memberRepository.findByMemberCode(code)
+                .orElseThrow(() -> new MemberNotFoundException("There is no member with code '" + code + "'"));
+        return requireActive(member);
+    }
+
+    private Member requireActive(Member member) {
         if (!member.getUser().isActive()) {
             throw new InvalidBookingException("Member " + member.getMemberCode() + " is deactivated and cannot play");
         }

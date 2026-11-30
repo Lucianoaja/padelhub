@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PadelHub · Sign in</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/padelhub.css">
+</head>
+<body>
+<main class="auth">
+  <!-- Left: what PadelHub is -->
+  <section class="auth-hero">
+    <div class="brand" style="position:relative">
+      <span class="brand-mark" id="logo"></span> PadelHub
+    </div>
+
+    <svg class="court-art" viewBox="0 0 560 420" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3b6ff5" stop-opacity=".35"/>
+          <stop offset="1" stop-color="#2459e0" stop-opacity=".75"/>
+        </linearGradient>
+      </defs>
+      <path d="M150 22 L410 22 L410 60 L150 60 Z" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
+      <path d="M150 60 L410 60 L540 400 L20 400 Z" fill="url(#floor)" stroke="rgba(255,255,255,.6)" stroke-width="3"/>
+      <path d="M131.8 107.6 L428.2 107.6 M48.6 325.2 L511.4 325.2 M280 107.6 L280 325.2" stroke="rgba(255,255,255,.55)" stroke-width="2.5"/>
+      <path d="M91.5 213 L468.5 213" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      <path d="M91.5 213 L91.5 183 M468.5 213 L468.5 183 M91.5 186 L468.5 186" stroke="rgba(255,255,255,.7)" stroke-width="2"/>
+      <path d="M180 360 Q 300 120 392 152" stroke="#d4f45a" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+      <circle cx="398" cy="150" r="13" fill="#d4f45a"/>
+      <path d="M389 143 q 9 7 18 0" stroke="#9fbf23" stroke-width="2" fill="none"/>
+    </svg>
+
+    <h1>Book, play and <em>split the bill</em>, all in one place.</h1>
+    <p class="lead">PadelHub runs the whole club: courts, lessons, memberships, payments and coach pay.</p>
+    <ul>
+      <li><span class="ic" data-icon="grid"></span> Live court timetable: no more double bookings</li>
+      <li><span class="ic" data-icon="users"></span> One price split between up to 4 players, to the cent</li>
+      <li><span class="ic" data-icon="clock"></span> Fair cancellations: free 24 h before, then 50%</li>
+      <li><span class="ic" data-icon="chart"></span> Club dashboard, coach payouts and an audit log</li>
+    </ul>
+    <p class="foot">Computer Programming 2 · IE University · Java 21 + Spring Boot</p>
+  </section>
+
+  <!-- Right: sign in -->
+  <section class="auth-panel">
+    <div class="auth-card">
+      <h2>Welcome back</h2>
+      <p>Sign in to book courts or to run the club.</p>
+
+      <form id="login-form" novalidate>
+        <div data-form-alert style="margin-bottom:12px"></div>
+        <div class="field">
+          <label for="username">Username</label>
+          <input class="input" id="username" name="username" autocomplete="username" placeholder="e.g. member1">
+          <span class="field-error"></span>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password">
+          <span class="field-error"></span>
+        </div>
+        <button class="btn btn-primary btn-block" id="login-button" type="submit" style="height:44px;margin-top:4px">Sign in</button>
+      </form>
+
+      <div class="divider">or try a demo account</div>
+      <div class="demo-grid" id="demo-accounts"></div>
+      <p class="small muted" style="margin-top:16px">The demo data is created again every time the app starts, with dates around today.
+        API documentation: <a href="swagger-ui.html">Swagger UI</a>.</p>
+    </div>
+  </section>
+</main>
+<script type="module" src="js/login.js"></script>
+</body>
+</html>

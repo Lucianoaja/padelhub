@@ -145,6 +145,28 @@ class MemberServiceTest {
     }
 
     @Test
+    void findPlayerByCode_memberTypesFriendsCodeInLowerCase_findsTheFriend() {
+        Member friend = TestData.member("member2", "MEM-0002");
+        when(memberRepository.findByMemberCode("MEM-0002")).thenReturn(Optional.of(friend));
+        AppUser member1 = TestData.user("member1", Role.MEMBER);
+
+        Member found = memberService.findPlayerByCode(" mem-0002 ", member1);
+
+        assertThat(found).isSameAs(friend);
+    }
+
+    @Test
+    void findPlayerByCode_unknownCode_throwsMemberNotFound() {
+        when(memberRepository.findByMemberCode("MEM-0099")).thenReturn(Optional.empty());
+        AppUser member1 = TestData.user("member1", Role.MEMBER);
+
+        MemberNotFoundException error = assertThrows(MemberNotFoundException.class,
+                () -> memberService.findPlayerByCode("MEM-0099", member1));
+
+        assertThat(error.getMessage()).isEqualTo("There is no member with code 'MEM-0099'");
+    }
+
+    @Test
     void generateNextMemberCode_noMembersYet_startsAtOne() {
         when(memberRepository.findTopByOrderByIdDesc()).thenReturn(Optional.empty());
 

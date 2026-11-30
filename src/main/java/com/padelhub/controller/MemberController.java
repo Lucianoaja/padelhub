@@ -1,6 +1,7 @@
 package com.padelhub.controller;
 
 import com.padelhub.dto.CreateMemberRequest;
+import com.padelhub.dto.MemberCardResponse;
 import com.padelhub.dto.MemberResponse;
 import com.padelhub.dto.UpdateMemberRequest;
 import com.padelhub.model.AppUser;
@@ -52,6 +53,15 @@ public class MemberController {
     public MemberResponse getMe(@RequestHeader("X-Username") String username) {
         AppUser currentUser = userService.getActiveUser(username);
         return MemberResponse.from(memberService.getMyProfile(currentUser));
+    }
+
+    @GetMapping("/by-code/{memberCode}")
+    @Operation(summary = "Find a player by the code on their member card, e.g. MEM-0002, to add them to a booking "
+            + "(MEMBER, RECEPTIONIST). Shows only the code and the name")
+    public MemberCardResponse findByCode(@RequestHeader("X-Username") String username,
+                                         @PathVariable String memberCode) {
+        AppUser currentUser = userService.getActiveUser(username);
+        return MemberCardResponse.from(memberService.findPlayerByCode(memberCode, currentUser));
     }
 
     @GetMapping("/{id}")

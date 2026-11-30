@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PadelHub · Club console</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/padelhub.css">
+</head>
+<body>
+<div class="console">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" id="logo"></span> PadelHub</div>
+    <div class="role-card" id="role-card"></div>
+    <nav class="side-nav" id="side-nav" aria-label="Main"></nav>
+    <div class="side-foot">The menu shows what your role can do. The server checks it again on every request.
+      <br><br><a href="swagger-ui.html">Swagger UI</a> · <a href="h2-console">H2 console</a></div>
+  </aside>
+  <div class="main">
+    <header class="main-top">
+      <div><div class="crumbs" id="crumbs"></div><h1 id="page-title"></h1></div>
+      <div class="row" id="top-actions"></div>
+    </header>
+    <main class="main-content"><div id="view" class="view"></div></main>
+  </div>
+</div>
+<script type="module" src="js/staff/main.js"></script>
+</body>
+</html>
