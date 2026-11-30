@@ -4,8 +4,8 @@ A management system for a padel club, built as the final project of Computer Pro
 Members book courts and join clinics, coaches run lessons, the reception desk takes payments,
 and the manager looks after prices, coach payouts and the audit log.
 
-It is a REST API made with **Java 21 + Spring Boot 3**, an in-memory **H2** database and **Swagger UI**
-to try every endpoint from the browser.
+It is a REST API made with **Java 21 + Spring Boot 3**, an in-memory **H2** database, a **web UI** for members
+and staff (plain HTML, CSS and JavaScript served by the same app) and **Swagger UI** to try every endpoint by hand.
 
 **Repository:** <https://github.com/Lucianoaja/padelhub>
 
@@ -36,10 +36,11 @@ Or build the executable JAR and run it (it works from any folder, nothing else i
 java -jar target/padelhub.jar
 ```
 
-Then open **Swagger UI: <http://localhost:8080/swagger-ui.html>**
+Then open **the web UI: <http://localhost:8080>** and click one of the demo accounts.
 
 | What | Where |
 |---|---|
+| Web UI (sign in, member app, club console) | <http://localhost:8080> |
 | Swagger UI (try the API) | <http://localhost:8080/swagger-ui.html> |
 | API description (JSON) | <http://localhost:8080/v3/api-docs> |
 | H2 database console | <http://localhost:8080/h2-console> (JDBC URL `jdbc:h2:mem:padelhub`, user `sa`, no password) |
@@ -52,18 +53,19 @@ Stop the app with `Ctrl + C`. The database lives in memory, so **every start beg
 ./mvnw clean test             # Windows: .\mvnw.cmd clean test
 ```
 
-- **66 unit tests** with JUnit 5 + Mockito, mostly on the service layer: slot locking, booking conflicts, prices
-  and split payments, invoices and balances, cancellation fees, coach payouts, users and roles, courts, plans,
-  members and input validation.
-- **25 integration tests** (bonus) that call the real endpoints with MockMvc and the demo data.
-- **JaCoCo** checks that the `service` package has at least **70% line coverage** (it is at about 88%).
+- **71 unit tests** with JUnit 5 + Mockito, mostly on the service layer: slot locking, booking conflicts, prices
+  and split payments, invoices and balances, cancellation fees, coach payouts, users, roles and sign-in, courts,
+  plans, members and input validation.
+- **28 integration tests** (bonus) that call the real endpoints with MockMvc and the demo data.
+- **JaCoCo** checks that the `service` package has at least **70% line coverage** (it is at about 89%).
   If coverage drops below 70% the build fails. Report: `target/site/jacoco/index.html`.
 
 ## 4. How to call the API
 
-There is no login screen or password check (Spring Security is the optional phase 11). Instead, every request
-says **who is acting** with the header `X-Username`: this is how each role "logs in". Each service then checks
-that user's role, so a member who sends `X-Username: member1` can only do what a member is allowed to do.
+Every request says **who is acting** with the header `X-Username`: this is how each role "logs in". Each service
+then checks that user's role, so a member who sends `X-Username: member1` can only do what a member is allowed to do.
+The web UI's sign-in page checks the password once (`POST /api/auth/login`) and then sends `X-Username` like any other
+client. Real tokens and BCrypt passwords are the optional Spring Security phase 11.
 
 ```bash
 curl -H "X-Username: member1" http://localhost:8080/api/me/invoices
@@ -82,7 +84,7 @@ Plans, courts, the court timetable, coaches and open clinics are public and need
 | `manager` | `manager123` | MANAGER | Court prices, plans, coach payouts, audit log, see any invoice |
 | `admin` | `admin123` | ADMIN | Staff logins and roles, register coaches |
 
-(With the `X-Username` header only the username matters; the passwords are ready for the login phase.)
+(The web UI's sign-in page checks these passwords. With the `X-Username` header alone only the username matters.)
 
 ### Demo data
 
@@ -95,8 +97,28 @@ Dates are relative to the day you start the app.
   and a place in a group clinic in 3 days. Her outstanding balance is **59.25**.
 - **coach1** taught a lesson 5 days ago that is completed and paid (ready for a payout);
   **coach2** taught one yesterday that still waits for attendance.
+- A **busy week** for the dashboard: 33 court bookings by member2–member6 from 6 days ago to 7 days ahead, booked at
+  reception. Finished ones are completed and paid; upcoming ones are paid only by the organiser. They never involve
+  member1 or tomorrow, so the stories above stay the same.
 
-## 5. A 5-minute tour (Swagger UI)
+## 5. A 5-minute tour
+
+### In the web UI (<http://localhost:8080>)
+
+1. Click **Lucia Fernandez** (member1). Home shows her balance (59.25), her plan and her next games.
+2. **Book a court** → pick a day → click a free slot. The dialog holds the slot for 5 minutes and shows the price step
+   by step. Add friends with their member codes (`MEM-0002`, `MEM-0003`…) and book: every player gets an invoice.
+   Click a day with a lock (beyond her plan) to see the server refuse it.
+3. **My games** → cancel that booking (free, more than 24 h ahead). **Wallet** shows invoices, payments and refunds.
+4. Sign out and click **Rosa Delgado** (reception). **Schedule** shows every court: click a free slot to book for members.
+   **Members** → open Lucia → record a payment. In any staff form, tick *Skip the browser checks* to see the server's
+   own validation messages under the fields.
+5. Sign out and click **Javier Molina** (manager): **Dashboard**, **Coach payouts** (Carlos Ruiz, 60% → 27.00) and the
+   **Audit log**. **Carlos Ruiz** (coach) and **Admin** have their own pages too.
+
+The UI hides what a role cannot do, but the server checks every request again: the UI is just another API client.
+
+### In Swagger UI
 
 | # | Try this | As |
 |---|---|---|
@@ -151,7 +173,18 @@ com.padelhub
 ├── rule          Strategy classes: pricing, cancellation and commission rules
 ├── notification  NotificationSender: in-app and mock email
 └── config        Demo data (DataLoader), the reminder scheduler, Swagger setup
+
+src/main/resources/static     The web UI, served by Spring Boot
+├── index.html                Sign-in page with demo accounts
+├── member.html               Member app: home, book a court, my games, clinics, wallet
+├── staff.html                Club console: dashboard, schedule, members, courts, plans, payouts, audit log, users
+├── css/padelhub.css          One stylesheet for every page
+└── js/                       api.js (the only file that calls the API), ui.js (shared helpers), one file per page
 ```
+
+Endpoints added for the web UI: `POST /api/auth/login` (check a password, get the role),
+`GET /api/members/by-code/{code}` (find a friend by member card, shows only code and name) and
+`GET /api/bookings/quote?courtId=&startTime=` (the price of a slot for the acting member, before booking).
 
 ## 8. Team and contributions
 
@@ -163,11 +196,13 @@ who committed what.
 | Tomás Trujillo | [TomasTrujillo369](https://github.com/TomasTrujillo369) | Project setup, users and roles, members and membership plans, custom exceptions and the `GlobalExceptionHandler` |
 | Luciano Aja | [Lucianoaja](https://github.com/Lucianoaja) | Courts, court bookings, availability timetable, conflict detection and slot locking (holds) |
 | Alejandro | [Alepatzan](https://github.com/Alepatzan) | Pricing rules, invoices and payments, split payments, cancellation policy, audit log |
-| Santiago Duran | [SantiagoDuran25](https://github.com/SantiagoDuran25) | Coaches, lessons and group clinics, coach payouts and commission rules, reminders and notifications, demo data |
+| Santiago Duran | [SantiagoDuran25](https://github.com/SantiagoDuran25) | Coaches, lessons and group clinics, coach payouts and commission rules, reminders and notifications, demo data, web UI |
 
 ## 9. Good to know
 
-- The acting user comes from the `X-Username` header, not from a real login (that is the optional phase 11).
+- The acting user comes from the `X-Username` header. The sign-in page checks the password, but the API trusts the
+  header: real tokens are the optional phase 11.
+- The web UI needs no internet and no build step: plain HTML, CSS and JavaScript modules inside the JAR.
 - All data is in memory and is reset on every restart.
 - The percentages of the rules (+25% peak, 50% late fee, ...) are constants in the classes of the `rule` package.
 - Times use the computer's clock, so the demo data is always around "today".
